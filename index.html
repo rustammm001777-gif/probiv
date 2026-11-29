@@ -422,6 +422,9 @@
       }
     }
 
+    // Вставь сюда свою HTTPS-ссылку из cloudflared (например: https://xxxx.trycloudflare.com)
+    const API_URL = 'https://quite-quoted-belt-concord.trycloudflare.com';
+
     let currentType = 'username';
     const labels = {
       username: 'Введите Telegram Username или ID',
@@ -510,17 +513,35 @@
         await new Promise(r => setTimeout(r, 650));
       }
 
-      // Здесь позже подключим fetch('https://твой-сервер/api/search', ...)
-      const mockRows = [
-        { k: 'Объект запроса', v: query },
-        { k: 'Категория', v: currentType.toUpperCase() },
-        { k: 'Статус API', v: 'Демо-режим (фронтенд готов)' },
-        { k: 'Источник', v: 'Публичные OSINT-коннекторы' },
-        { k: 'Время проверки', v: new Date().toLocaleTimeString() }
-      ];
+      let rows = [];
+      try {
+        const response = await fetch(`${API_URL}/api/search`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Telegram-Init-Data': tg?.initData || ''
+          },
+          body: JSON.stringify({
+            type: currentType,
+            query: query
+          })
+        });
+
+        const data = await response.json();
+        rows = Array.isArray(data.rows) && data.rows.length
+          ? data.rows
+          : [{ k: 'Ответ сервера', v: JSON.stringify(data) }];
+      } catch (err) {
+        rows = [
+          { k: 'Объект запроса', v: query },
+          { k: 'Категория', v: currentType.toUpperCase() },
+          { k: 'Ошибка сети', v: err.message || 'Нет связи с сервером' },
+          { k: 'Время проверки', v: new Date().toLocaleTimeString() }
+        ];
+      }
 
       resultTarget.textContent = `Отчёт: ${query}`;
-      resultContent.innerHTML = mockRows.map(r => `
+      resultContent.innerHTML = rows.map(r => `
         <div class="data-row">
           <span class="data-key">${r.k}</span>
           <span class="data-val">${r.v}</span>
