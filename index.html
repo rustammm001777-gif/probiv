@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>OSINT Terminal Mini App</title>
+  <!-- Официальный SDK Telegram Mini Apps -->
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg-primary: #090b10;
+      --bg-secondary: #111520;
+      --card-bg: rgba(20, 26, 40, 0.72);
+      --border-color: rgba(255, 255, 255, 0.08);
+      --border-glow: rgba(56, 189, 248, 0.35);
+      --accent: #38bdf8;
+      --accent-secondary: #818cf8;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --success: #10b981;
+      --warning: #f59e0b;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Inter, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background: radial-gradient(circle at 50% 0%, #151d32 0%, var(--bg-primary) 65%);
+      color: var(--text-main);
+      min-height: 100vh;
+      padding: 16px 16px 90px;
+      overflow-x: hidden;
+    }
+
+    /* Верхняя шапка */
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-secondary));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 16px;
+      color: #050811;
+      box-shadow: 0 0 20px rgba(56, 189, 248, 0.35);
+    }
+
+    .brand-title {
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .user-badge {
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-size: 12px;
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--success);
+      box-shadow: 0 0 8px var(--success);
+    }
+
+    /* Выбор категории поиска */
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .tab-btn {
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      color: var(--text-muted);
+      padding: 10px 6px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.22s ease;
+      text-align: center;
+    }
+
+    .tab-btn.active {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.18), rgba(129, 140, 248, 0.18));
+      border-color: var(--border-glow);
+      color: var(--text-main);
+      box-shadow: 0 4px 15px rgba(56, 189, 248, 0.15);
+    }
+
+    /* Блок ввода */
+    .search-card {
+      background: var(--card-bg);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--border-color);
+      border-radius: 18px;
+      padding: 16px;
+      margin-bottom: 18px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    .input-label {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+      display: block;
+    }
+
+    .input-wrapper {
+      position: relative;
+      display: flex;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .search-input {
+      width: 100%;
+      background: rgba(9, 11, 16, 0.85);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 14px 40px 14px 14px;
+      color: var(--text-main);
+      font-size: 15px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .search-input:focus {
+      border-color: var(--accent);
+    }
+
+    .clear-btn {
+      position: absolute;
+      right: 12px;
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-size: 18px;
+      cursor: pointer;
+      display: none;
+    }
+
+    .action-btn {
+      width: 100%;
+      padding: 14px;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-secondary));
+      color: #050811;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.15s ease, opacity 0.2s;
+      box-shadow: 0 6px 20px rgba(56, 189, 248, 0.3);
+    }
+
+    .action-btn:active {
+      transform: scale(0.98);
+    }
+
+    .action-btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    /* Анимация сканирования */
+    .scanner-box {
+      display: none;
+      background: var(--card-bg);
+      border: 1px solid var(--border-glow);
+      border-radius: 18px;
+      padding: 20px;
+      margin-bottom: 18px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .scanner-line {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--accent), transparent);
+      animation: scanMove 1.8s linear infinite;
+    }
+
+    @keyframes scanMove {
+      0% { top: 0; }
+      100% { top: 100%; }
+    }
+
+    .progress-bar-bg {
+      width: 100%;
+      height: 6px;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 6px;
+      overflow: hidden;
+      margin: 14px 0 10px;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), var(--accent-secondary));
+      transition: width 0.3s ease;
+    }
+
+    .scan-step {
+      font-size: 13px;
+      color: var(--accent);
+      font-family: monospace;
+    }
+
+    /* Карточка результатов */
+    .result-box {
+      display: none;
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 18px;
+      padding: 16px;
+      margin-bottom: 18px;
+      animation: fadeIn 0.35s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .result-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .result-title {
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .badge-ok {
+      font-size: 11px;
+      padding: 4px 8px;
+      border-radius: 8px;
+      background: rgba(16, 185, 129, 0.15);
+      color: var(--success);
+      font-weight: 600;
+    }
+
+    .data-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 10px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+      font-size: 13px;
+    }
+
+    .data-row:last-child {
+      border-bottom: none;
+    }
+
+    .data-key {
+      color: var(--text-muted);
+    }
+
+    .data-val {
+      color: var(--text-main);
+      font-weight: 600;
+      text-align: right;
+      max-width: 60%;
+      word-break: break-word;
+    }
+
+    /* История */
+    .section-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+    }
+
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .history-item {
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 12px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+    }
+
+    .history-query {
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .history-meta {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <div class="brand">
+      <div class="brand-icon">SH</div>
+      <div>
+        <div class="brand-title">Sherlock UI</div>
+        <div class="brand-sub">Open Source Intelligence</div>
+      </div>
+    </div>
+    <div class="user-badge">
+      <span class="status-dot"></span>
+      <span id="tgUser">Гость</span>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab-btn active" data-type="username" data-placeholder="Например: @durov">@User</button>
+    <button class="tab-btn" data-type="phone" data-placeholder="Например: +79991234567">Телефон</button>
+    <button class="tab-btn" data-type="email" data-placeholder="Например: name@domain.com">Email</button>
+    <button class="tab-btn" data-type="domain" data-placeholder="Например: example.com">Домен</button>
+  </div>
+
+  <div class="search-card">
+    <label class="input-label" id="inputLabel">Введите Telegram Username или ID</label>
+    <div class="input-wrapper">
+      <input type="text" id="searchInput" class="search-input" placeholder="Например: @durov" autocomplete="off" />
+      <button id="clearBtn" class="clear-btn">×</button>
+    </div>
+    <button id="searchBtn" class="action-btn">Запустить анализ</button>
+  </div>
+
+  <div id="scannerBox" class="scanner-box">
+    <div class="scanner-line"></div>
+    <div style="font-weight: 700; font-size: 15px;">Идёт агрегация открытых источников</div>
+    <div class="progress-bar-bg">
+      <div id="progressFill" class="progress-bar-fill"></div>
+    </div>
+    <div id="scanStep" class="scan-step">Инициализация модулей...</div>
+  </div>
+
+  <div id="resultBox" class="result-box">
+    <div class="result-header">
+      <div class="result-title" id="resultTarget">Отчёт по объекту</div>
+      <div class="badge-ok">Сформировано</div>
+    </div>
+    <div id="resultContent"></div>
+  </div>
+
+  <div class="section-title">Недавние запросы</div>
+  <div id="historyList" class="history-list">
+    <div class="history-item" style="justify-content: center; color: var(--text-muted); font-size: 13px;">
+      История пока пуста
+    </div>
+  </div>
+
+  <script>
+    const tg = window.Telegram?.WebApp;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+      tg.setHeaderColor('#090b10');
+      tg.setBackgroundColor('#090b10');
+
+      const user = tg.initDataUnsafe?.user;
+      if (user) {
+        document.getElementById('tgUser').textContent = user.username ? `@${user.username}` : user.first_name;
+      }
+    }
+
+    let currentType = 'username';
+    const labels = {
+      username: 'Введите Telegram Username или ID',
+      phone: 'Введите номер телефона в международном формате',
+      email: 'Введите адрес электронной почты',
+      domain: 'Введите доменное имя или IPv4'
+    };
+
+    const tabs = document.querySelectorAll('.tab-btn');
+    const searchInput = document.getElementById('searchInput');
+    const clearBtn = document.getElementById('clearBtn');
+    const searchBtn = document.getElementById('searchBtn');
+    const scannerBox = document.getElementById('scannerBox');
+    const progressFill = document.getElementById('progressFill');
+    const scanStep = document.getElementById('scanStep');
+    const resultBox = document.getElementById('resultBox');
+    const resultContent = document.getElementById('resultContent');
+    const resultTarget = document.getElementById('resultTarget');
+    const historyList = document.getElementById('historyList');
+
+    tabs.forEach(tab => {
+      tab.addEventListener('click', () => {
+        tabs.forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+        currentType = tab.dataset.type;
+        searchInput.placeholder = tab.dataset.placeholder;
+        document.getElementById('inputLabel').textContent = labels[currentType];
+        tg?.HapticFeedback?.selectionChanged();
+      });
+    });
+
+    searchInput.addEventListener('input', () => {
+      clearBtn.style.display = searchInput.value ? 'block' : 'none';
+    });
+
+    clearBtn.addEventListener('click', () => {
+      searchInput.value = '';
+      clearBtn.style.display = 'none';
+      searchInput.focus();
+    });
+
+    const scanStages = [
+      'Проверка формата и нормализация запроса...',
+      'Опрос публичных реестров и метаданных...',
+      'Анализ открытых социальных графов...',
+      'Структурирование отчёта...'
+    ];
+
+    function renderHistory() {
+      const items = JSON.parse(localStorage.getItem('osint_history') || '[]');
+      if (!items.length) return;
+      historyList.innerHTML = items.map(item => `
+        <div class="history-item" onclick="fillFromHistory('${item.type}', '${item.query.replace(/'/g, "\\'")}')">
+          <div>
+            <div class="history-query">${item.query}</div>
+            <div class="history-meta">${item.type.toUpperCase()} • ${item.time}</div>
+          </div>
+          <div style="color: var(--accent); font-size: 13px;">→</div>
+        </div>
+      `).join('');
+    }
+
+    window.fillFromHistory = (type, query) => {
+      const targetTab = document.querySelector(`.tab-btn[data-type="${type}"]`);
+      if (targetTab) targetTab.click();
+      searchInput.value = query;
+      clearBtn.style.display = 'block';
+    };
+
+    searchBtn.addEventListener('click', async () => {
+      const query = searchInput.value.trim();
+      if (!query) {
+        tg?.HapticFeedback?.notificationOccurred('error');
+        searchInput.focus();
+        return;
+      }
+
+      tg?.HapticFeedback?.impactOccurred('medium');
+      searchBtn.disabled = true;
+      resultBox.style.display = 'none';
+      scannerBox.style.display = 'block';
+
+      for (let i = 0; i < scanStages.length; i++) {
+        scanStep.textContent = scanStages[i];
+        progressFill.style.width = `${(i + 1) * 25}%`;
+        await new Promise(r => setTimeout(r, 650));
+      }
+
+      // Здесь позже подключим fetch('https://твой-сервер/api/search', ...)
+      const mockRows = [
+        { k: 'Объект запроса', v: query },
+        { k: 'Категория', v: currentType.toUpperCase() },
+        { k: 'Статус API', v: 'Демо-режим (фронтенд готов)' },
+        { k: 'Источник', v: 'Публичные OSINT-коннекторы' },
+        { k: 'Время проверки', v: new Date().toLocaleTimeString() }
+      ];
+
+      resultTarget.textContent = `Отчёт: ${query}`;
+      resultContent.innerHTML = mockRows.map(r => `
+        <div class="data-row">
+          <span class="data-key">${r.k}</span>
+          <span class="data-val">${r.v}</span>
+        </div>
+      `).join('');
+
+      // Сохраняем в историю
+      const history = JSON.parse(localStorage.getItem('osint_history') || '[]');
+      history.unshift({ type: currentType, query, time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) });
+      localStorage.setItem('osint_history', JSON.stringify(history.slice(0, 6)));
+      renderHistory();
+
+      scannerBox.style.display = 'none';
+      progressFill.style.width = '0%';
+      resultBox.style.display = 'block';
+      searchBtn.disabled = false;
+      tg?.HapticFeedback?.notificationOccurred('success');
+    });
+
+    renderHistory();
+  </script>
+</body>
+</html>
