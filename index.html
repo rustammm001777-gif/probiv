@@ -2,566 +2,822 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>OSINT Terminal Mini App</title>
-  <!-- Официальный SDK Telegram Mini Apps -->
-  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VORTEX PAY • Processing</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg-primary: #090b10;
-      --bg-secondary: #111520;
-      --card-bg: rgba(20, 26, 40, 0.72);
-      --border-color: rgba(255, 255, 255, 0.08);
-      --border-glow: rgba(56, 189, 248, 0.35);
-      --accent: #38bdf8;
-      --accent-secondary: #818cf8;
-      --text-main: #f8fafc;
-      --text-muted: #94a3b8;
-      --success: #10b981;
-      --warning: #f59e0b;
-    }
-
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Inter, sans-serif;
-      -webkit-tap-highlight-color: transparent;
+      --bg-main: #090c12;
+      --bg-card: #111622;
+      --bg-card-elevated: #161d2e;
+      --border-subtle: #1f2839;
     }
 
     body {
-      background: radial-gradient(circle at 50% 0%, #151d32 0%, var(--bg-primary) 65%);
-      color: var(--text-main);
-      min-height: 100vh;
-      padding: 16px 16px 90px;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-main);
+      color: #e6ebf5;
       overflow-x: hidden;
     }
 
-    /* Верхняя шапка */
-    .header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 20px;
-      padding-bottom: 12px;
-      border-bottom: 1px solid var(--border-color);
+    .font-mono-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
     }
 
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .brand-icon {
-      width: 36px;
-      height: 36px;
-      border-radius: 10px;
-      background: linear-gradient(135deg, var(--accent), var(--accent-secondary));
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-weight: 800;
-      font-size: 16px;
-      color: #050811;
-      box-shadow: 0 0 20px rgba(56, 189, 248, 0.35);
-    }
-
-    .brand-title {
-      font-size: 17px;
-      font-weight: 700;
-      letter-spacing: 0.3px;
-    }
-
-    .brand-sub {
-      font-size: 11px;
-      color: var(--text-muted);
-    }
-
-    .user-badge {
-      background: var(--card-bg);
-      border: 1px solid var(--border-color);
-      padding: 6px 12px;
-      border-radius: 20px;
-      font-size: 12px;
-      color: var(--accent);
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .status-dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: var(--success);
-      box-shadow: 0 0 8px var(--success);
-    }
-
-    /* Выбор категории поиска */
-    .tabs {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 8px;
-      margin-bottom: 16px;
-    }
-
-    .tab-btn {
-      background: var(--card-bg);
-      border: 1px solid var(--border-color);
-      color: var(--text-muted);
-      padding: 10px 6px;
-      border-radius: 12px;
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.22s ease;
-      text-align: center;
-    }
-
-    .tab-btn.active {
-      background: linear-gradient(135deg, rgba(56, 189, 248, 0.18), rgba(129, 140, 248, 0.18));
-      border-color: var(--border-glow);
-      color: var(--text-main);
-      box-shadow: 0 4px 15px rgba(56, 189, 248, 0.15);
-    }
-
-    /* Блок ввода */
-    .search-card {
-      background: var(--card-bg);
-      backdrop-filter: blur(16px);
-      border: 1px solid var(--border-color);
-      border-radius: 18px;
-      padding: 16px;
-      margin-bottom: 18px;
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
-    }
-
-    .input-label {
-      font-size: 12px;
-      color: var(--text-muted);
-      margin-bottom: 8px;
-      display: block;
-    }
-
-    .input-wrapper {
-      position: relative;
-      display: flex;
-      align-items: center;
-      margin-bottom: 14px;
-    }
-
-    .search-input {
-      width: 100%;
-      background: rgba(9, 11, 16, 0.85);
-      border: 1px solid var(--border-color);
-      border-radius: 12px;
-      padding: 14px 40px 14px 14px;
-      color: var(--text-main);
-      font-size: 15px;
-      outline: none;
-      transition: border-color 0.2s;
-    }
-
-    .search-input:focus {
-      border-color: var(--accent);
-    }
-
-    .clear-btn {
-      position: absolute;
-      right: 12px;
-      background: none;
-      border: none;
-      color: var(--text-muted);
-      font-size: 18px;
-      cursor: pointer;
-      display: none;
-    }
-
-    .action-btn {
-      width: 100%;
-      padding: 14px;
-      border: none;
-      border-radius: 12px;
-      background: linear-gradient(135deg, var(--accent), var(--accent-secondary));
-      color: #050811;
-      font-size: 15px;
-      font-weight: 700;
-      cursor: pointer;
-      transition: transform 0.15s ease, opacity 0.2s;
-      box-shadow: 0 6px 20px rgba(56, 189, 248, 0.3);
-    }
-
-    .action-btn:active {
-      transform: scale(0.98);
-    }
-
-    .action-btn:disabled {
-      opacity: 0.6;
-      cursor: not-allowed;
-    }
-
-    /* Анимация сканирования */
-    .scanner-box {
-      display: none;
-      background: var(--card-bg);
-      border: 1px solid var(--border-glow);
-      border-radius: 18px;
-      padding: 20px;
-      margin-bottom: 18px;
-      text-align: center;
-      position: relative;
-      overflow: hidden;
-    }
-
-    .scanner-line {
-      position: absolute;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 2px;
-      background: linear-gradient(90deg, transparent, var(--accent), transparent);
-      animation: scanMove 1.8s linear infinite;
-    }
-
-    @keyframes scanMove {
-      0% { top: 0; }
-      100% { top: 100%; }
-    }
-
-    .progress-bar-bg {
-      width: 100%;
+    /* Тонкий скроллбар */
+    ::-webkit-scrollbar {
+      width: 6px;
       height: 6px;
-      background: rgba(255, 255, 255, 0.08);
-      border-radius: 6px;
-      overflow: hidden;
-      margin: 14px 0 10px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #090c12;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #232e42;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #33435e;
     }
 
-    .progress-bar-fill {
-      height: 100%;
-      width: 0%;
-      background: linear-gradient(90deg, var(--accent), var(--accent-secondary));
-      transition: width 0.3s ease;
+    /* Анимация появления новой заявки */
+    @keyframes cardEnter {
+      0% {
+        opacity: 0;
+        transform: translateY(-10px) scale(0.985);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+    .card-enter {
+      animation: cardEnter 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
 
-    .scan-step {
-      font-size: 13px;
-      color: var(--accent);
-      font-family: monospace;
+    /* Плавное затухание при перехвате другим трейдером */
+    .card-taken {
+      opacity: 0;
+      transform: scale(0.96) translateX(12px);
+      filter: grayscale(0.4);
+      transition: opacity 0.55s ease, transform 0.55s ease, filter 0.4s ease;
+      pointer-events: none;
     }
 
-    /* Карточка результатов */
-    .result-box {
-      display: none;
-      background: var(--card-bg);
-      border: 1px solid var(--border-color);
-      border-radius: 18px;
-      padding: 16px;
-      margin-bottom: 18px;
-      animation: fadeIn 0.35s ease;
+    /* Пульс онлайн-индикатора */
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.82); }
+    }
+    .pulse-dot {
+      animation: pulseDot 1.6s infinite ease-in-out;
     }
 
-    @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(8px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-
-    .result-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 14px;
-      padding-bottom: 10px;
-      border-bottom: 1px solid var(--border-color);
-    }
-
-    .result-title {
-      font-size: 15px;
-      font-weight: 700;
-    }
-
-    .badge-ok {
-      font-size: 11px;
-      padding: 4px 8px;
-      border-radius: 8px;
-      background: rgba(16, 185, 129, 0.15);
-      color: var(--success);
-      font-weight: 600;
-    }
-
-    .data-row {
-      display: flex;
-      justify-content: space-between;
-      padding: 10px 0;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.04);
-      font-size: 13px;
-    }
-
-    .data-row:last-child {
-      border-bottom: none;
-    }
-
-    .data-key {
-      color: var(--text-muted);
-    }
-
-    .data-val {
-      color: var(--text-main);
-      font-weight: 600;
-      text-align: right;
-      max-width: 60%;
-      word-break: break-word;
-    }
-
-    /* История */
-    .section-title {
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--text-muted);
-      margin-bottom: 10px;
-      text-transform: uppercase;
-      letter-spacing: 0.6px;
-    }
-
-    .history-list {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .history-item {
-      background: var(--card-bg);
-      border: 1px solid var(--border-color);
-      border-radius: 12px;
-      padding: 12px 14px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      cursor: pointer;
-    }
-
-    .history-query {
-      font-size: 14px;
-      font-weight: 600;
-    }
-
-    .history-meta {
-      font-size: 11px;
-      color: var(--text-muted);
+    /* Подсветка копирования */
+    .copy-done {
+      border-color: rgba(16, 185, 129, 0.6) !important;
+      color: #34d399 !important;
+      background-color: rgba(16, 185, 129, 0.14) !important;
     }
   </style>
 </head>
-<body>
+<body class="min-h-screen flex flex-col">
 
-  <div class="header">
-    <div class="brand">
-      <div class="brand-icon">SH</div>
-      <div>
-        <div class="brand-title">Sherlock UI</div>
-        <div class="brand-sub">Open Source Intelligence</div>
+  <!-- ==================== ВЕРХНЯЯ ПАНЕЛЬ ==================== -->
+  <header class="sticky top-0 z-30 bg-[#0d111b]/95 backdrop-blur border-b border-[#1f2839] px-4 sm:px-6 py-3">
+    <div class="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-3">
+      <!-- Логотип -->
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-emerald-400 to-cyan-500 flex items-center justify-center shadow-lg shadow-emerald-500/20">
+          <svg class="w-5 h-5 text-[#090c12]" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="text-sm sm:text-base font-bold tracking-wide text-white">VORTEX PAY</span>
+            <span class="text-xs font-medium text-slate-400">• Processing</span>
+          </div>
+          <div class="flex items-center gap-1.5 text-[11px] text-emerald-400 font-medium">
+            <span id="streamDot" class="w-1.5 h-1.5 rounded-full bg-emerald-400 pulse-dot"></span>
+            <span id="streamStatusText">Поток заявок активен</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Контролы справа -->
+      <div class="flex items-center gap-2 flex-wrap">
+        <div class="px-3 py-1.5 rounded-lg bg-[#111622] border border-[#1f2839] text-xs flex items-center gap-2">
+          <span class="text-slate-400 hidden sm:inline">Курс USDT:</span>
+          <span class="font-mono-num text-white font-semibold" id="rateDisplay">92.40 ₽</span>
+        </div>
+
+        <button id="toggleStreamBtn" onclick="toggleStream()" class="px-3 py-1.5 rounded-lg bg-[#161d2e] hover:bg-[#1e273d] border border-[#28344b] text-xs font-medium text-slate-200 transition-colors flex items-center gap-1.5">
+          <span id="toggleStreamIcon">⏸</span>
+          <span id="toggleStreamLabel">Пауза потока</span>
+        </button>
       </div>
     </div>
-    <div class="user-badge">
-      <span class="status-dot"></span>
-      <span id="tgUser">Гость</span>
-    </div>
-  </div>
+  </header>
 
-  <div class="tabs">
-    <button class="tab-btn active" data-type="username" data-placeholder="Например: @durov">@User</button>
-    <button class="tab-btn" data-type="phone" data-placeholder="Например: +79991234567">Телефон</button>
-    <button class="tab-btn" data-type="email" data-placeholder="Например: name@domain.com">Email</button>
-    <button class="tab-btn" data-type="domain" data-placeholder="Например: example.com">Домен</button>
-  </div>
+  <!-- ==================== ОСНОВНОЙ КОНТЕНТ ==================== -->
+  <main class="flex-1 max-w-[1600px] w-full mx-auto px-4 sm:px-6 py-5 space-y-5">
 
-  <div class="search-card">
-    <label class="input-label" id="inputLabel">Введите Telegram Username или ID</label>
-    <div class="input-wrapper">
-      <input type="text" id="searchInput" class="search-input" placeholder="Например: @durov" autocomplete="off" />
-      <button id="clearBtn" class="clear-btn">×</button>
-    </div>
-    <button id="searchBtn" class="action-btn">Запустить анализ</button>
-  </div>
+    <!-- 1. ВЕРХНЯЯ СТАТИСТИКА -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
+      <!-- Вход (Pay-In) -->
+      <div class="bg-[#111622] border border-[#1f2839] rounded-xl p-4 hover:border-emerald-500/35 transition-colors">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Объём Вход (за день)</span>
+          <span class="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/25">PAY-IN</span>
+        </div>
+        <div id="statPayinRub" class="font-mono-num text-xl sm:text-2xl font-bold text-white">9 420 500 ₽</div>
+        <div class="flex items-center justify-between mt-1.5 text-xs">
+          <span id="statPayinUsdt" class="font-mono-num text-emerald-400">101 953.46 USDT</span>
+          <span class="text-slate-500 font-mono-num">▲ +8.4%</span>
+        </div>
+      </div>
 
-  <div id="scannerBox" class="scanner-box">
-    <div class="scanner-line"></div>
-    <div style="font-weight: 700; font-size: 15px;">Идёт агрегация открытых источников</div>
-    <div class="progress-bar-bg">
-      <div id="progressFill" class="progress-bar-fill"></div>
-    </div>
-    <div id="scanStep" class="scan-step">Инициализация модулей...</div>
-  </div>
+      <!-- Выход (Pay-Out) -->
+      <div class="bg-[#111622] border border-[#1f2839] rounded-xl p-4 hover:border-amber-500/35 transition-colors">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Объём Выход (за день)</span>
+          <span class="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-amber-500/15 text-amber-400 border border-amber-500/25">PAY-OUT</span>
+        </div>
+        <div id="statPayoutRub" class="font-mono-num text-xl sm:text-2xl font-bold text-white">5 680 300 ₽</div>
+        <div class="flex items-center justify-between mt-1.5 text-xs">
+          <span id="statPayoutUsdt" class="font-mono-num text-amber-400">61 475.11 USDT</span>
+          <span class="text-slate-500 font-mono-num">▲ +5.1%</span>
+        </div>
+      </div>
 
-  <div id="resultBox" class="result-box">
-    <div class="result-header">
-      <div class="result-title" id="resultTarget">Отчёт по объекту</div>
-      <div class="badge-ok">Сформировано</div>
-    </div>
-    <div id="resultContent"></div>
-  </div>
+      <!-- Активные заявки -->
+      <div class="bg-[#111622] border border-[#1f2839] rounded-xl p-4 hover:border-cyan-500/35 transition-colors">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Активные заявки</span>
+          <span class="w-2 h-2 rounded-full bg-cyan-400 pulse-dot"></span>
+        </div>
+        <div class="flex items-baseline gap-2.5">
+          <span id="statActiveCount" class="font-mono-num text-xl sm:text-2xl font-bold text-white">3</span>
+          <span class="text-xs text-slate-400">в пуле / в работе</span>
+        </div>
+        <div class="flex items-center justify-between mt-1.5 text-xs text-slate-400">
+          <span>Мои: <strong id="statMineCount" class="text-white font-mono-num">0</strong></span>
+          <span>Забрано: <strong id="statTakenCount" class="text-slate-200 font-mono-num">0</strong></span>
+        </div>
+      </div>
 
-  <div class="section-title">Недавние запросы</div>
-  <div id="historyList" class="history-list">
-    <div class="history-item" style="justify-content: center; color: var(--text-muted); font-size: 13px;">
-      История пока пуста
-    </div>
-  </div>
+      <!-- Таймер обновления объёмов -->
+      <div class="bg-[#111622] border border-[#1f2839] rounded-xl p-4 flex flex-col justify-between">
+        <div>
+          <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Обновление объёмов через:</div>
+          <div class="flex items-center justify-between gap-2">
+            <span id="volumeTimer" class="font-mono-num text-xl sm:text-2xl font-bold text-cyan-400">20:00</span>
+            <button onclick="bumpVolumesNow()" class="px-3 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 border border-emerald-500/30 text-xs font-medium transition-colors whitespace-nowrap">
+              Обновить сейчас
+            </button>
+          </div>
+        </div>
+        <div class="text-[11px] text-slate-500 mt-2">Автоматический пересчёт каждые 20 минут</div>
+      </div>
+    </section>
+
+    <!-- 2. РАЗДЕЛЁННЫЙ ИНТЕРФЕЙС ЗАЯВОК -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+      <!-- ЛЕВАЯ КОЛОНКА: Новые заявки (общий пул) -->
+      <div class="lg:col-span-7 bg-[#111622] border border-[#1f2839] rounded-2xl overflow-hidden flex flex-col">
+        <div class="px-5 py-4 border-b border-[#1f2839] bg-[#0e131e] flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 pulse-dot"></span>
+            <h2 class="text-sm sm:text-base font-semibold text-white">Новые заявки (общий пул)</h2>
+            <span id="poolBadge" class="font-mono-num text-xs px-2 py-0.5 rounded-full bg-[#1a2234] text-slate-200 border border-[#2a364f]">0</span>
+          </div>
+          <span class="text-[11px] text-slate-400">Если не принять — заявку забирает другой трейдер</span>
+        </div>
+
+        <div id="poolContainer" class="p-4 space-y-3 min-h-[340px]">
+          <!-- Карточки заявок добавляются JS -->
+        </div>
+      </div>
+
+      <!-- ПРАВАЯ КОЛОНКА: Мои принятые заявки -->
+      <div class="lg:col-span-5 bg-[#111622] border border-[#1f2839] rounded-2xl overflow-hidden flex flex-col">
+        <div class="px-5 py-4 border-b border-[#1f2839] bg-[#0e131e] flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5">
+            <svg class="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            <h2 class="text-sm sm:text-base font-semibold text-white">Мои принятые заявки</h2>
+            <span id="mineBadge" class="font-mono-num text-xs px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-400 border border-cyan-500/30">0</span>
+          </div>
+          <span class="text-[11px] text-slate-400">Реквизиты СБП</span>
+        </div>
+
+        <div id="mineContainer" class="p-4 space-y-3.5 min-h-[340px]">
+          <div id="mineEmptyState" class="h-64 flex flex-col items-center justify-center text-center px-6 text-slate-500 border border-dashed border-[#243047] rounded-xl">
+            <svg class="w-10 h-10 mb-3 text-slate-600" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6l4 2m6-2a10 10 0 11-20 0 10 10 0 0120 0z" />
+            </svg>
+            <p class="text-sm font-medium text-slate-400">Нет принятых заявок</p>
+            <p class="text-xs text-slate-500 mt-1">Нажмите <span class="text-emerald-400 font-medium">«Принять»</span> на любой заявке слева — здесь сразу появятся реквизиты СБП и сумма.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. ЛЕНТА СДЕЛОК (ИСТОРИЯ) -->
+    <section class="bg-[#111622] border border-[#1f2839] rounded-2xl overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-[#1f2839] bg-[#0e131e] flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <h3 class="text-sm font-semibold text-white">Лента сделок</h3>
+          <span class="text-[11px] text-slate-400">Завершённые, спорные и забранные другими трейдерами</span>
+        </div>
+        <span id="historyCountLabel" class="font-mono-num text-xs text-slate-400">Записей: 0</span>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse min-w-[760px]">
+          <thead>
+            <tr class="text-[11px] uppercase tracking-wider text-slate-400 border-b border-[#1f2839] bg-[#0b0f18]">
+              <th class="py-2.5 px-4 font-medium">Время</th>
+              <th class="py-2.5 px-4 font-medium">ID</th>
+              <th class="py-2.5 px-4 font-medium">Тип</th>
+              <th class="py-2.5 px-4 font-medium">Партнёр</th>
+              <th class="py-2.5 px-4 font-medium text-right">Сумма (RUB / USDT)</th>
+              <th class="py-2.5 px-4 font-medium">Исполнитель / Статус</th>
+            </tr>
+          </thead>
+          <tbody id="historyTableBody" class="divide-y divide-[#1f2839] text-xs">
+            <tr id="historyEmptyRow">
+              <td colspan="6" class="py-6 text-center text-slate-500">Сделки появятся здесь по мере обработки или перехвата заявок.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Контейнер для всплывающих уведомлений (тостов) -->
+  <div id="toastStack" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-[calc(100%-2rem)] pointer-events-none"></div>
 
   <script>
-    const tg = window.Telegram?.WebApp;
-    if (tg) {
-      tg.ready();
-      tg.expand();
-      tg.setHeaderColor('#090b10');
-      tg.setBackgroundColor('#090b10');
+    // ==================== КОНСТАНТЫ И СПРАВОЧНИКИ ====================
+    const USDT_RATE = 92.40;
+    const PARTNERS = ['1xBet', 'Pin-Up', 'Mostbet', 'Stake', 'Melbet', 'Vulkan'];
+    const TRADER_NICKS = ['@alex_p2p', '@kripto_volk', '@trader_77', '@sbp_master', '@vortex_pro', '@nord_ex', '@fast_payin', '@crypto_bars'];
+    const SBP_BANKS = ['Т-Банк (Тинькофф)', 'Сбер', 'Альфа-Банк', 'ВТБ', 'Райффайзен'];
+    const FIRST_NAMES = ['Александр', 'Дмитрий', 'Максим', 'Сергей', 'Андрей', 'Алексей', 'Артём', 'Илья', 'Кирилл', 'Михаил', 'Никита', 'Егор'];
+    const LAST_NAMES = ['Смирнов', 'Иванов', 'Кузнецов', 'Соколов', 'Попов', 'Лебедев', 'Козлов', 'Новиков', 'Морозов', 'Петров', 'Волков', 'Соловьёв'];
+    const PATRONYMICS = ['Александрович', 'Дмитриевич', 'Сергеевич', 'Андреевич', 'Алексеевич', 'Владимирович', 'Николаевич', 'Игоревич'];
 
-      const user = tg.initDataUnsafe?.user;
-      if (user) {
-        document.getElementById('tgUser').textContent = user.username ? `@${user.username}` : user.first_name;
+    // ==================== СОСТОЯНИЕ ПРИЛОЖЕНИЯ ====================
+    let state = {
+      isStreaming: true,
+      volumeCountdown: 20 * 60, // 20 минут
+      payinRub: 9420500,
+      payoutRub: 5680300,
+      takenCount: 0,
+      orderSeq: 41820,
+      pool: [],      // Новые заявки в общем пуле
+      mine: [],      // Заявки, принятые пользователем
+      history: []    // Лента сделок
+    };
+
+    let spawnTimer = null;
+
+    // ==================== УТИЛИТЫ ====================
+    const randInt = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+    const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+    const fmtRub = (n) => Math.round(n).toLocaleString('ru-RU') + ' ₽';
+    const fmtUsdt = (rub) => (rub / USDT_RATE).toLocaleString('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' USDT';
+    const nowTime = () => new Date().toTimeString().slice(0, 8);
+
+    function formatDuration(sec) {
+      const m = String(Math.floor(sec / 60)).padStart(2, '0');
+      const s = String(sec % 60).padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    function generateSbpPhone() {
+      const p1 = randInt(10, 99);
+      const p2 = randInt(100, 999);
+      const p3 = randInt(10, 99);
+      const p4 = randInt(10, 99);
+      return `+7 9${p1} ${p2}-${p3}-${p4}`;
+    }
+
+    function generateFullName() {
+      return `${pick(LAST_NAMES)} ${pick(FIRST_NAMES)} ${pick(PATRONYMICS)}`;
+    }
+
+    function copyText(text, btnEl) {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+      } catch (e) {
+        // Fallback ignore
       }
+      document.body.removeChild(textarea);
+
+      if (btnEl) {
+        const orig = btnEl.innerHTML;
+        btnEl.classList.add('copy-done');
+        btnEl.innerHTML = '✓ Скопировано';
+        setTimeout(() => {
+          btnEl.classList.remove('copy-done');
+          btnEl.innerHTML = orig;
+        }, 1200);
+      }
+      showToast(`Скопировано: ${text}`, 'info');
     }
 
-    // Вставь сюда свою HTTPS-ссылку из cloudflared (например: https://xxxx.trycloudflare.com)
-    const API_URL = 'https://quite-quoted-belt-concord.trycloudflare.com';
+    function showToast(message, variant = 'info') {
+      const stack = document.getElementById('toastStack');
+      const colors = {
+        info: 'border-cyan-500/35 text-cyan-200',
+        success: 'border-emerald-500/40 text-emerald-200',
+        taken: 'border-amber-500/35 text-amber-200',
+        dispute: 'border-rose-500/40 text-rose-200'
+      };
+      const dotColors = {
+        info: 'bg-cyan-400',
+        success: 'bg-emerald-400',
+        taken: 'bg-amber-400',
+        dispute: 'bg-rose-400'
+      };
 
-    let currentType = 'username';
-    const labels = {
-      username: 'Введите Telegram Username или ID',
-      phone: 'Введите номер телефона в международном формате',
-      email: 'Введите адрес электронной почты',
-      domain: 'Введите доменное имя или IPv4'
-    };
+      const toast = document.createElement('div');
+      toast.className = `pointer-events-auto bg-[#121826]/95 backdrop-blur border ${colors[variant] || colors.info} rounded-xl px-3.5 py-2.5 shadow-2xl text-xs flex items-center gap-2.5 card-enter`;
+      toast.innerHTML = `
+        <span class="w-2 h-2 rounded-full shrink-0 ${dotColors[variant] || dotColors.info}"></span>
+        <span class="leading-snug">${message}</span>
+      `;
+      stack.appendChild(toast);
 
-    const tabs = document.querySelectorAll('.tab-btn');
-    const searchInput = document.getElementById('searchInput');
-    const clearBtn = document.getElementById('clearBtn');
-    const searchBtn = document.getElementById('searchBtn');
-    const scannerBox = document.getElementById('scannerBox');
-    const progressFill = document.getElementById('progressFill');
-    const scanStep = document.getElementById('scanStep');
-    const resultBox = document.getElementById('resultBox');
-    const resultContent = document.getElementById('resultContent');
-    const resultTarget = document.getElementById('resultTarget');
-    const historyList = document.getElementById('historyList');
+      setTimeout(() => {
+        toast.style.transition = 'opacity 0.35s ease, transform 0.35s ease';
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateX(14px)';
+        setTimeout(() => toast.remove(), 360);
+      }, 3200);
+    }
 
-    tabs.forEach(tab => {
-      tab.addEventListener('click', () => {
-        tabs.forEach(t => t.classList.remove('active'));
-        tab.classList.add('active');
-        currentType = tab.dataset.type;
-        searchInput.placeholder = tab.dataset.placeholder;
-        document.getElementById('inputLabel').textContent = labels[currentType];
-        tg?.HapticFeedback?.selectionChanged();
-      });
-    });
+    // ==================== СТАТИСТИКА И ОБЪЁМЫ ====================
+    function renderStats() {
+      document.getElementById('statPayinRub').textContent = fmtRub(state.payinRub);
+      document.getElementById('statPayinUsdt').textContent = fmtUsdt(state.payinRub);
+      document.getElementById('statPayoutRub').textContent = fmtRub(state.payoutRub);
+      document.getElementById('statPayoutUsdt').textContent = fmtUsdt(state.payoutRub);
 
-    searchInput.addEventListener('input', () => {
-      clearBtn.style.display = searchInput.value ? 'block' : 'none';
-    });
+      const activePool = state.pool.filter((o) => !o.removing).length;
+      document.getElementById('statActiveCount').textContent = activePool + state.mine.length;
+      document.getElementById('statMineCount').textContent = state.mine.length;
+      document.getElementById('statTakenCount').textContent = state.takenCount;
 
-    clearBtn.addEventListener('click', () => {
-      searchInput.value = '';
-      clearBtn.style.display = 'none';
-      searchInput.focus();
-    });
+      document.getElementById('poolBadge').textContent = activePool;
+      document.getElementById('mineBadge').textContent = state.mine.length;
+    }
 
-    const scanStages = [
-      'Проверка формата и нормализация запроса...',
-      'Опрос публичных реестров и метаданных...',
-      'Анализ открытых социальных графов...',
-      'Структурирование отчёта...'
-    ];
+    function bumpVolumesNow() {
+      const addIn = randInt(45000, 195000);
+      const addOut = randInt(25000, 110000);
+      state.payinRub += addIn;
+      state.payoutRub += addOut;
+      state.volumeCountdown = 20 * 60;
+      document.getElementById('volumeTimer').textContent = formatDuration(state.volumeCountdown);
+      renderStats();
+      showToast(`Объёмы обновлены: +${fmtRub(addIn)} вход / +${fmtRub(addOut)} выход`, 'success');
+    }
 
-    function renderHistory() {
-      const items = JSON.parse(localStorage.getItem('osint_history') || '[]');
-      if (!items.length) return;
-      historyList.innerHTML = items.map(item => `
-        <div class="history-item" onclick="fillFromHistory('${item.type}', '${item.query.replace(/'/g, "\\'")}')">
-          <div>
-            <div class="history-query">${item.query}</div>
-            <div class="history-meta">${item.type.toUpperCase()} • ${item.time}</div>
+    // ==================== ГЕНЕРАЦИЯ ЗАЯВОК В ПУЛ ====================
+    function createIncomingOrder() {
+      const type = Math.random() < 0.6 ? 'payin' : 'payout';
+      const ttl = randInt(8, 15); // 8-15 секунд
+      const rub = Math.round(randInt(2500, 89000) / 100) * 100;
+      const order = {
+        id: `VP-${++state.orderSeq}`,
+        type,
+        partner: pick(PARTNERS),
+        method: 'СБП',
+        rub,
+        usdt: rub / USDT_RATE,
+        ttl,
+        remaining: ttl,
+        createdAt: nowTime(),
+        removing: false,
+        takenBy: null
+      };
+
+      state.pool.unshift(order);
+      // Не перегружаем экран (макс. 6 карточек в пуле)
+      if (state.pool.length > 6) {
+        state.pool.pop();
+      }
+      renderPool();
+      renderStats();
+    }
+
+    function renderPool() {
+      const container = document.getElementById('poolContainer');
+      if (state.pool.length === 0) {
+        container.innerHTML = `
+          <div class="h-64 flex flex-col items-center justify-center text-center text-slate-500 border border-dashed border-[#243047] rounded-xl">
+            <p class="text-sm font-medium text-slate-400">Ожидание новых заявок...</p>
+            <p class="text-xs text-slate-500 mt-1">Заявки поступают автоматически каждые 4–7 секунд</p>
           </div>
-          <div style="color: var(--accent); font-size: 13px;">→</div>
-        </div>
-      `).join('');
-    }
-
-    window.fillFromHistory = (type, query) => {
-      const targetTab = document.querySelector(`.tab-btn[data-type="${type}"]`);
-      if (targetTab) targetTab.click();
-      searchInput.value = query;
-      clearBtn.style.display = 'block';
-    };
-
-    searchBtn.addEventListener('click', async () => {
-      const query = searchInput.value.trim();
-      if (!query) {
-        tg?.HapticFeedback?.notificationOccurred('error');
-        searchInput.focus();
+        `;
         return;
       }
 
-      tg?.HapticFeedback?.impactOccurred('medium');
-      searchBtn.disabled = true;
-      resultBox.style.display = 'none';
-      scannerBox.style.display = 'block';
+      container.innerHTML = state.pool.map((o) => {
+        const isPayin = o.type === 'payin';
+        const pct = Math.max(0, Math.min(100, (o.remaining / o.ttl) * 100));
+        const badgeCls = isPayin
+          ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
+          : 'bg-amber-500/15 text-amber-400 border-amber-500/30';
+        const barColor = isPayin
+          ? (o.remaining <= 3 ? 'bg-rose-500' : 'bg-emerald-500')
+          : (o.remaining <= 3 ? 'bg-rose-500' : 'bg-amber-500');
+        const btnCls = isPayin
+          ? 'bg-emerald-500 hover:bg-emerald-400 text-[#090c12]'
+          : 'bg-amber-500 hover:bg-amber-400 text-[#090c12]';
 
-      for (let i = 0; i < scanStages.length; i++) {
-        scanStep.textContent = scanStages[i];
-        progressFill.style.width = `${(i + 1) * 25}%`;
-        await new Promise(r => setTimeout(r, 650));
+        return `
+          <div id="pool-card-${o.id}" class="relative bg-[#151b29] border border-[#243047] rounded-xl p-4 transition-all ${o.removing ? 'card-taken' : 'card-enter hover:border-[#364663]'}">
+            ${o.removing ? `
+              <div class="absolute inset-0 z-10 bg-[#0d121d]/85 backdrop-blur-[2px] rounded-xl flex items-center justify-center px-4">
+                <span class="px-3 py-1.5 rounded-lg bg-amber-500/15 border border-amber-500/35 text-amber-300 text-xs font-medium">
+                  Заявку забрал трейдер ${o.takenBy}
+                </span>
+              </div>
+            ` : ''}
+
+            <div class="flex flex-wrap items-start justify-between gap-3">
+              <div class="space-y-1.5">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="font-mono-num text-xs font-semibold text-slate-300">${o.id}</span>
+                  <span class="px-2 py-0.5 rounded-md text-[10px] font-bold tracking-wider border ${badgeCls}">
+                    ${isPayin ? 'ВХОД' : 'ВЫХОД'}
+                  </span>
+                  <span class="px-2 py-0.5 rounded-md text-[11px] font-medium bg-[#1f293d] text-slate-200 border border-[#2d3b56]">
+                    ${o.partner}
+                  </span>
+                  <span class="px-2 py-0.5 rounded-md text-[11px] font-medium bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">
+                    ${o.method}
+                  </span>
+                </div>
+                <div class="flex items-baseline gap-2.5">
+                  <span class="font-mono-num text-lg sm:text-xl font-bold text-white">${fmtRub(o.rub)}</span>
+                  <span class="font-mono-num text-xs text-slate-400">≈ ${fmtUsdt(o.rub)}</span>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-3">
+                <div class="text-right">
+                  <div class="text-[10px] uppercase tracking-wider text-slate-400">Осталось</div>
+                  <div id="pool-time-${o.id}" class="font-mono-num text-sm font-bold ${o.remaining <= 3 ? 'text-rose-400' : 'text-slate-200'}">
+                    ${o.remaining} сек
+                  </div>
+                </div>
+                <button onclick="acceptOrder('${o.id}')" class="px-4 py-2 rounded-lg font-semibold text-xs shadow-lg transition-transform active:scale-95 ${btnCls}">
+                  Принять
+                </button>
+              </div>
+            </div>
+
+            <!-- Прогресс-бар таймера -->
+            <div class="mt-3 w-full h-1.5 rounded-full bg-[#0b0f18] overflow-hidden">
+              <div id="pool-bar-${o.id}" class="h-full rounded-full transition-all duration-1000 linear ${barColor}" style="width: ${pct}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // Обновление только таймеров и прогресс-баров без пересборки DOM
+    function updatePoolTick() {
+      let needFullRender = false;
+      state.pool.forEach((o) => {
+        if (o.removing) return;
+        o.remaining -= 1;
+
+        if (o.remaining <= 0) {
+          o.remaining = 0;
+          o.removing = true;
+          o.takenBy = pick(TRADER_NICKS);
+          state.takenCount += 1;
+
+          addHistory({
+            time: nowTime(),
+            id: o.id,
+            type: o.type,
+            partner: o.partner,
+            rub: o.rub,
+            status: 'taken',
+            executor: o.takenBy
+          });
+
+          showToast(`Заявку <b>${o.id}</b> забрал трейдер <b>${o.takenBy}</b>`, 'taken');
+          needFullRender = true;
+
+          // Удаляем из пула после завершения анимации затухания
+          setTimeout(() => {
+            state.pool = state.pool.filter((item) => item.id !== o.id);
+            renderPool();
+            renderStats();
+          }, 600);
+        } else {
+          const timeEl = document.getElementById(`pool-time-${o.id}`);
+          const barEl = document.getElementById(`pool-bar-${o.id}`);
+          if (timeEl) {
+            timeEl.textContent = `${o.remaining} сек`;
+            timeEl.className = `font-mono-num text-sm font-bold ${o.remaining <= 3 ? 'text-rose-400' : 'text-slate-200'}`;
+          }
+          if (barEl) {
+            const pct = Math.max(0, (o.remaining / o.ttl) * 100);
+            barEl.style.width = `${pct}%`;
+            if (o.remaining <= 3) {
+              barEl.classList.remove('bg-emerald-500', 'bg-amber-500');
+              barEl.classList.add('bg-rose-500');
+            }
+          }
+        }
+      });
+
+      if (needFullRender) {
+        renderPool();
+        renderStats();
+      }
+    }
+
+    // ==================== ПРИНЯТИЕ ЗАЯВКИ ПОЛЬЗОВАТЕЛЕМ ====================
+    function acceptOrder(id) {
+      const idx = state.pool.findIndex((o) => o.id === id && !o.removing);
+      if (idx === -1) return;
+
+      const [order] = state.pool.splice(idx, 1);
+
+      // Генерируем вымышленные рандомные реквизиты СБП
+      const accepted = {
+        ...order,
+        elapsedSec: 0,
+        phone: generateSbpPhone(),
+        bank: pick(SBP_BANKS),
+        holder: generateFullName()
+      };
+
+      state.mine.unshift(accepted);
+      renderPool();
+      renderMine();
+      renderStats();
+      showToast(`Вы приняли заявку <b>${order.id}</b> (${fmtRub(order.rub)})`, 'success');
+    }
+
+    function renderMine() {
+      const container = document.getElementById('mineContainer');
+      if (state.mine.length === 0) {
+        container.innerHTML = `
+          <div id="mineEmptyState" class="h-64 flex flex-col items-center justify-center text-center px-6 text-slate-500 border border-dashed border-[#243047] rounded-xl">
+            <svg class="w-10 h-10 mb-3 text-slate-600" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6l4 2m6-2a10 10 0 11-20 0 10 10 0 0120 0z" />
+            </svg>
+            <p class="text-sm font-medium text-slate-400">Нет принятых заявок</p>
+            <p class="text-xs text-slate-500 mt-1">Нажмите <span class="text-emerald-400 font-medium">«Принять»</span> на любой заявке слева — здесь сразу появятся реквизиты СБП и сумма.</p>
+          </div>
+        `;
+        return;
       }
 
-      let rows = [];
-      try {
-        const response = await fetch(`${API_URL}/api/search`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'X-Telegram-Init-Data': tg?.initData || ''
-          },
-          body: JSON.stringify({
-            type: currentType,
-            query: query
-          })
-        });
+      container.innerHTML = state.mine.map((o) => {
+        const isPayin = o.type === 'payin';
+        const badgeCls = isPayin
+          ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
+          : 'bg-amber-500/15 text-amber-400 border-amber-500/30';
 
-        const data = await response.json();
-        rows = Array.isArray(data.rows) && data.rows.length
-          ? data.rows
-          : [{ k: 'Ответ сервера', v: JSON.stringify(data) }];
-      } catch (err) {
-        rows = [
-          { k: 'Объект запроса', v: query },
-          { k: 'Категория', v: currentType.toUpperCase() },
-          { k: 'Ошибка сети', v: err.message || 'Нет связи с сервером' },
-          { k: 'Время проверки', v: new Date().toLocaleTimeString() }
-        ];
+        return `
+          <div class="bg-[#151b29] border border-cyan-500/35 rounded-xl p-4 space-y-3 card-enter shadow-lg shadow-cyan-500/5">
+            <!-- Шапка карточки -->
+            <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-[#243047]">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="font-mono-num text-xs font-bold text-white">${o.id}</span>
+                <span class="px-2 py-0.5 rounded-md text-[10px] font-bold border ${badgeCls}">
+                  ${isPayin ? 'ВХОД' : 'ВЫХОД'}
+                </span>
+                <span class="text-xs text-slate-300 font-medium">${o.partner}</span>
+              </div>
+              <div class="flex items-center gap-1.5 text-xs font-mono-num text-cyan-400 bg-cyan-500/10 border border-cyan-500/20 px-2 py-0.5 rounded-md">
+                <span class="w-1.5 h-1.5 rounded-full bg-cyan-400 pulse-dot"></span>
+                <span id="mine-timer-${o.id}">${formatDuration(o.elapsedSec)}</span>
+              </div>
+            </div>
+
+            <!-- Реквизиты СБП с копированием -->
+            <div class="space-y-2 text-xs">
+              <div class="flex items-center justify-between gap-2 bg-[#0c1018] border border-[#222c40] rounded-lg px-3 py-2">
+                <div class="min-w-0">
+                  <div class="text-[10px] text-slate-400 uppercase tracking-wider">Телефон (СБП)</div>
+                  <div class="font-mono-num text-sm font-semibold text-white truncate">${o.phone}</div>
+                </div>
+                <button onclick="copyText('${o.phone}', this)" class="shrink-0 px-2.5 py-1 rounded-md bg-[#182032] hover:bg-[#222d46] border border-[#2c3954] text-[11px] font-medium text-slate-200 transition-colors">
+                  Копировать
+                </button>
+              </div>
+
+              <div class="flex items-center justify-between gap-2 bg-[#0c1018] border border-[#222c40] rounded-lg px-3 py-2">
+                <div class="min-w-0">
+                  <div class="text-[10px] text-slate-400 uppercase tracking-wider">Банк</div>
+                  <div class="text-sm font-medium text-slate-100 truncate">${o.bank}</div>
+                </div>
+                <button onclick="copyText('${o.bank}', this)" class="shrink-0 px-2.5 py-1 rounded-md bg-[#182032] hover:bg-[#222d46] border border-[#2c3954] text-[11px] font-medium text-slate-200 transition-colors">
+                  Копировать
+                </button>
+              </div>
+
+              <div class="flex items-center justify-between gap-2 bg-[#0c1018] border border-[#222c40] rounded-lg px-3 py-2">
+                <div class="min-w-0">
+                  <div class="text-[10px] text-slate-400 uppercase tracking-wider">Получатель</div>
+                  <div class="text-sm font-medium text-slate-100 truncate">${o.holder}</div>
+                </div>
+                <button onclick="copyText('${o.holder}', this)" class="shrink-0 px-2.5 py-1 rounded-md bg-[#182032] hover:bg-[#222d46] border border-[#2c3954] text-[11px] font-medium text-slate-200 transition-colors">
+                  Копировать
+                </button>
+              </div>
+
+              <div class="flex items-center justify-between gap-2 bg-[#0c1018] border border-emerald-500/25 rounded-lg px-3 py-2">
+                <div class="min-w-0">
+                  <div class="text-[10px] text-slate-400 uppercase tracking-wider">Точная сумма</div>
+                  <div class="font-mono-num text-base font-bold text-emerald-400">${fmtRub(o.rub)}</div>
+                </div>
+                <button onclick="copyText('${o.rub}', this)" class="shrink-0 px-2.5 py-1 rounded-md bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-[11px] font-medium text-emerald-300 transition-colors">
+                  Копировать
+                </button>
+              </div>
+            </div>
+
+            <!-- Кнопки действий -->
+            <div class="grid grid-cols-2 gap-2 pt-1">
+              <button onclick="completeMyOrder('${o.id}', 'success')" class="py-2 px-3 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-[#090c12] font-semibold text-xs transition-colors">
+                Подтвердить (Успешно)
+              </button>
+              <button onclick="completeMyOrder('${o.id}', 'dispute')" class="py-2 px-3 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 border border-rose-500/35 font-semibold text-xs transition-colors">
+                Открыть спор
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function completeMyOrder(id, result) {
+      const idx = state.mine.findIndex((o) => o.id === id);
+      if (idx === -1) return;
+      const [order] = state.mine.splice(idx, 1);
+
+      if (result === 'success') {
+        if (order.type === 'payin') state.payinRub += order.rub;
+        else state.payoutRub += order.rub;
+        showToast(`Сделка <b>${order.id}</b> успешно подтверждена`, 'success');
+      } else {
+        showToast(`По заявке <b>${order.id}</b> открыт спор`, 'dispute');
       }
 
-      resultTarget.textContent = `Отчёт: ${query}`;
-      resultContent.innerHTML = rows.map(r => `
-        <div class="data-row">
-          <span class="data-key">${r.k}</span>
-          <span class="data-val">${r.v}</span>
-        </div>
-      `).join('');
+      addHistory({
+        time: nowTime(),
+        id: order.id,
+        type: order.type,
+        partner: order.partner,
+        rub: order.rub,
+        status: result,
+        executor: 'Вы'
+      });
 
-      // Сохраняем в историю
-      const history = JSON.parse(localStorage.getItem('osint_history') || '[]');
-      history.unshift({ type: currentType, query, time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) });
-      localStorage.setItem('osint_history', JSON.stringify(history.slice(0, 6)));
+      renderMine();
+      renderStats();
+    }
+
+    // ==================== ЛЕНТА СДЕЛОК ====================
+    function addHistory(entry) {
+      state.history.unshift(entry);
+      if (state.history.length > 25) state.history.pop();
       renderHistory();
+    }
 
-      scannerBox.style.display = 'none';
-      progressFill.style.width = '0%';
-      resultBox.style.display = 'block';
-      searchBtn.disabled = false;
-      tg?.HapticFeedback?.notificationOccurred('success');
+    function renderHistory() {
+      const tbody = document.getElementById('historyTableBody');
+      document.getElementById('historyCountLabel').textContent = `Записей: ${state.history.length}`;
+
+      if (state.history.length === 0) return;
+
+      tbody.innerHTML = state.history.map((h) => {
+        const typeHtml = h.type === 'payin'
+          ? '<span class="text-emerald-400 font-semibold">ВХОД</span>'
+          : '<span class="text-amber-400 font-semibold">ВЫХОД</span>';
+
+        let statusHtml = '';
+        if (h.status === 'success') {
+          statusHtml = '<span class="px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-400 border border-emerald-500/25">Успешно • Вы</span>';
+        } else if (h.status === 'dispute') {
+          statusHtml = '<span class="px-2 py-0.5 rounded-md bg-rose-500/15 text-rose-400 border border-rose-500/25">Спор • Вы</span>';
+        } else {
+          statusHtml = `<span class="px-2 py-0.5 rounded-md bg-amber-500/10 text-amber-300 border border-amber-500/20">Забрал ${h.executor}</span>`;
+        }
+
+        return `
+          <tr class="hover:bg-[#161c2a] transition-colors">
+            <td class="py-2.5 px-4 font-mono-num text-slate-400">${h.time}</td>
+            <td class="py-2.5 px-4 font-mono-num text-slate-200 font-medium">${h.id}</td>
+            <td class="py-2.5 px-4">${typeHtml}</td>
+            <td class="py-2.5 px-4 text-slate-200">${h.partner}</td>
+            <td class="py-2.5 px-4 text-right">
+              <span class="font-mono-num text-white font-medium">${fmtRub(h.rub)}</span>
+              <span class="font-mono-num text-[11px] text-slate-400 ml-1.5">${fmtUsdt(h.rub)}</span>
+            </td>
+            <td class="py-2.5 px-4">${statusHtml}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // ==================== ПОТОК И ТАЙМЕРЫ ====================
+    function scheduleNextOrder() {
+      clearTimeout(spawnTimer);
+      if (!state.isStreaming) return;
+      const delay = randInt(4000, 7000); // 4-7 секунд
+      spawnTimer = setTimeout(() => {
+        if (!state.isStreaming) return;
+        createIncomingOrder();
+        scheduleNextOrder();
+      }, delay);
+    }
+
+    function toggleStream() {
+      state.isStreaming = !state.isStreaming;
+      const dot = document.getElementById('streamDot');
+      const txt = document.getElementById('streamStatusText');
+      const icon = document.getElementById('toggleStreamIcon');
+      const label = document.getElementById('toggleStreamLabel');
+
+      if (state.isStreaming) {
+        dot.classList.add('pulse-dot', 'bg-emerald-400');
+        dot.classList.remove('bg-slate-400');
+        txt.textContent = 'Поток заявок активен';
+        txt.className = 'text-emerald-400 font-medium';
+        icon.textContent = '⏸';
+        label.textContent = 'Пауза потока';
+        scheduleNextOrder();
+      } else {
+        clearTimeout(spawnTimer);
+        dot.classList.remove('pulse-dot', 'bg-emerald-400');
+        dot.classList.add('bg-slate-400');
+        txt.textContent = 'Поток на паузе';
+        txt.className = 'text-slate-400 font-medium';
+        icon.textContent = '▶';
+        label.textContent = 'Старт потока';
+      }
+    }
+
+    // Секундный тик для всех таймеров
+    setInterval(() => {
+      // Обратный отсчёт обновления объёмов (20 мин)
+      if (state.isStreaming) {
+        state.volumeCountdown -= 1;
+        if (state.volumeCountdown <= 0) {
+          bumpVolumesNow();
+        } else {
+          document.getElementById('volumeTimer').textContent = formatDuration(state.volumeCountdown);
+        }
+
+        // Таймеры заявок в общем пуле
+        updatePoolTick();
+      }
+
+      // Секундомеры принятых мной заявок
+      state.mine.forEach((o) => {
+        o.elapsedSec += 1;
+        const el = document.getElementById(`mine-timer-${o.id}`);
+        if (el) el.textContent = formatDuration(o.elapsedSec);
+      });
+    }, 1000);
+
+    // ==================== СТАРТ ПРИ ЗАГРУЗКЕ ====================
+    window.addEventListener('DOMContentLoaded', () => {
+      // Сразу показываем 3 активные заявки в пуле
+      createIncomingOrder();
+      createIncomingOrder();
+      createIncomingOrder();
+      renderStats();
+      scheduleNextOrder();
     });
-
-    renderHistory();
   </script>
 </body>
 </html>
